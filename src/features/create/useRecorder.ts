@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { RECORDING } from '../../config';
 
-export function useRecorder(maxSeconds = 30) {
+export function useRecorder(maxSeconds = RECORDING.maxSeconds) {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -16,7 +17,7 @@ export function useRecorder(maxSeconds = 30) {
       return;
     }
 
-    const type = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus']
+    const type = RECORDING.mimeTypes
       .find(t => MediaRecorder.isTypeSupported(t));
     const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
     recorderRef.current = recorder;

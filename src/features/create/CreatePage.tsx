@@ -7,6 +7,7 @@ import { QrCard } from './QrCard';
 import { GreetingCard } from '../../shared/GreetingCard';
 import { RecordingTimer } from './RecordingTimer';
 import { Turnstile } from './Turnstile';
+import { TEXT_LIMITS } from '../../config';
 
 export function CreatePage() {
   const [to, setTo] = useState('');
@@ -65,9 +66,9 @@ export function CreatePage() {
         {error && <p role="alert">{error}</p>}
 
         <>
-          <input value={to} onChange={e => setTo(e.target.value)} maxLength={40} placeholder="To (optional)" />
-          <input value={from} onChange={e => setFrom(e.target.value)} maxLength={40} placeholder="From (optional)" />
-          <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={200} placeholder="Message (optional)" />
+          <input value={to} onChange={e => setTo(e.target.value)} maxLength={TEXT_LIMITS.name} placeholder="To (optional)" />
+          <input value={from} onChange={e => setFrom(e.target.value)} maxLength={TEXT_LIMITS.name} placeholder="From (optional)" />
+          <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={TEXT_LIMITS.message} placeholder="Message (optional)" />
           <select aria-label="Card template" value={template ?? ''} onChange={e => setTemplate((e.target.value || undefined) as TemplateName | undefined)}>
             <option value="">No template</option>
             {Object.entries(TEMPLATES).map(([key, t]) => <option key={key} value={key}>{t.label}</option>)}

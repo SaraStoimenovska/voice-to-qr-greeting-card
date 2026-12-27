@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
+import { QR_CARD } from '../../config';
 
 export function QrCard({ link }: { link: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -8,17 +9,17 @@ export function QrCard({ link }: { link: string }) {
   useEffect(() => {
     const card = canvasRef.current!;
     const qr = document.createElement('canvas');
-    QRCode.toCanvas(qr, link, { width: 520, margin: 1 }).then(() => {
-      card.width = 600;
-      card.height = 680;
+    QRCode.toCanvas(qr, link, { width: QR_CARD.qrSize, margin: 1 }).then(() => {
+      card.width = QR_CARD.width;
+      card.height = QR_CARD.height;
       const ctx = card.getContext('2d')!;
       ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, 600, 680);
-      ctx.drawImage(qr, 40, 40, 520, 520);
+      ctx.fillRect(0, 0, QR_CARD.width, QR_CARD.height);
+      ctx.drawImage(qr, QR_CARD.padding, QR_CARD.padding, QR_CARD.qrSize, QR_CARD.qrSize);
       ctx.fillStyle = '#1c2540';
       ctx.font = '600 32px system-ui';
       ctx.textAlign = 'center';
-      ctx.fillText('Scan to hear my message', 300, 630);
+      ctx.fillText('Scan to hear my message', QR_CARD.width / 2, QR_CARD.captionY);
     }).catch(console.error);
   }, [link]);
 

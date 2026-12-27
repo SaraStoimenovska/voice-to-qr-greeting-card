@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { RECORDING } from '../../config';
 
 const format = (s: number) => `0:${String(s).padStart(2, '0')}`;
 
-export function RecordingTimer({ max = 30 }: { max?: number }) {
+export function RecordingTimer({ max = RECORDING.maxSeconds }: { max?: number }) {
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {

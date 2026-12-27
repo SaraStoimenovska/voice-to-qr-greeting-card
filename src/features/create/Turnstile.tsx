@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { COMPACT_WIDGET_BELOW } from '../../config';
 
 declare global {
   interface Window {
@@ -17,9 +18,10 @@ export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
     const render = () => {
       widgetId = window.turnstile!.render(boxRef.current!, {
         sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
-        size: window.innerWidth < 360 ? 'compact' : 'flexible',
+        size: window.innerWidth < COMPACT_WIDGET_BELOW ? 'compact' : 'flexible',
         callback: onToken,
         'expired-callback': () => onToken(''),
+        'error-callback': () => onToken(''),
       });
     };
 
