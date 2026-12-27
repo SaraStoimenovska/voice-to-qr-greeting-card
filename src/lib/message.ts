@@ -3,6 +3,22 @@ import type { TemplateName } from '../shared/templates';
 
 type NewMessage = { blob: Blob; to: string; from: string; message: string; template?: TemplateName; token: string };
 
+const MESSAGES: Record<string, string> = {
+  'Verification failed': 'Verification failed. Complete the check and try again.',
+  'Invalid recording': 'This recording can’t be used. Please record it again.',
+  'Upload failed': 'The audio didn’t upload. Please try again.',
+  'Save failed': 'The message couldn’t be saved. Please try again.',
+};
+
+// FunctionsHttpError keeps the function's response in `context`
+async function describe(error: { context?: unknown }) {
+  if (error.context instanceof Response) {
+    const body = await error.context.json().catch(() => null);
+    return MESSAGES[body?.error] ?? 'Something went wrong on the server. Please try again.';
+  }
+  return 'Couldn’t reach the server. Check your connection and try again.';
+}
+
 export async function saveMessage({ blob, to, from, message, template, token }: NewMessage): Promise<string> {
   const form = new FormData();
   form.append('audio', blob, 'recording');
@@ -13,7 +29,7 @@ export async function saveMessage({ blob, to, from, message, template, token }: 
   form.append('token', token);
 
   const { data, error } = await supabase.functions.invoke('create-message', { body: form });
-  if (error) throw error;
+  if (error) throw new Error(await describe(error));
   return data.id;
 }
 

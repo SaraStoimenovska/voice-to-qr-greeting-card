@@ -3,39 +3,41 @@ import { RECORDING } from '../../config';
 
 export function useRecorder(maxSeconds = RECORDING.maxSeconds) {
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const startingRef = useRef(false);
   const [isRecording, setIsRecording] = useState(false);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [error, setError] = useState('');
 
   async function start() {
+    // a ref changes immediately, so a second click sees it before any re-render
+    if (startingRef.current || recorderRef.current?.state === 'recording') return;
+    startingRef.current = true;
     setError('');
-    let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = RECORDING.mimeTypes.find(t => MediaRecorder.isTypeSupported(t));
+      const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+      recorderRef.current = recorder;
+
+      const chunks: Blob[] = [];
+      let timer: number | undefined;
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.onstop = () => {
+        clearTimeout(timer);
+        stream.getTracks().forEach(t => t.stop());
+        setBlob(new Blob(chunks, { type: recorder.mimeType.split(';')[0] }));
+        setIsRecording(false);
+      };
+
+      setBlob(null);
+      recorder.start();
+      setIsRecording(true);
+      timer = window.setTimeout(() => recorder.stop(), maxSeconds * 1000);
     } catch {
       setError('Allow microphone access, then try again.');
-      return;
+    } finally {
+      startingRef.current = false;
     }
-
-    const type = RECORDING.mimeTypes
-      .find(t => MediaRecorder.isTypeSupported(t));
-    const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
-    recorderRef.current = recorder;
-
-    const chunks: Blob[] = [];
-    let timer: number | undefined;
-    recorder.ondataavailable = e => chunks.push(e.data);
-    recorder.onstop = () => {
-      clearTimeout(timer);
-      stream.getTracks().forEach(t => t.stop());
-      setBlob(new Blob(chunks, { type: recorder.mimeType.split(';')[0] }));
-      setIsRecording(false);
-    };
-
-    setBlob(null);
-    recorder.start();
-    setIsRecording(true);
-    timer = window.setTimeout(() => recorder.stop(), maxSeconds * 1000);
   }
 
   function stop() {
@@ -47,9 +49,7 @@ export function useRecorder(maxSeconds = RECORDING.maxSeconds) {
     setError('');
   }
 
-  useEffect(() => {
-    return () => recorderRef.current?.stream.getTracks().forEach(t => t.stop());
-  }, []);
+  useEffect(() => () => recorderRef.current?.stream.getTracks().forEach(t => t.stop()), []);
 
   return { isRecording, blob, error, start, stop, reset };
 }

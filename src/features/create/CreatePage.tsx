@@ -36,7 +36,7 @@ export function CreatePage() {
       setLink(`${location.origin}${location.pathname}?id=${id}`);
     } catch (err) {
       console.error(err);
-      setSaveError('Could not save the message. Try again.');
+      setSaveError(err instanceof Error ? err.message : 'Could not save the message.');
     } finally {
       setSaving(false);
       setToken('');
