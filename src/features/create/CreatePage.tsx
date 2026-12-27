@@ -6,6 +6,7 @@ import { AudioPlayer } from '../../shared/AudioPlayer';
 import { QrCard } from './QrCard';
 import { GreetingCard } from '../../shared/GreetingCard';
 import { RecordingTimer } from './RecordingTimer';
+import { Turnstile } from './Turnstile';
 
 export function CreatePage() {
   const [to, setTo] = useState('');
@@ -17,6 +18,7 @@ export function CreatePage() {
   const [link, setLink] = useState('');
   const { isRecording, blob, error, start, stop, reset } = useRecorder();
   const theme = template ? TEMPLATES[template] : DEFAULT_THEME;
+  const [token, setToken] = useState('');
 
   function record() {
     setLink('');
@@ -29,13 +31,14 @@ export function CreatePage() {
     setSaving(true);
     setSaveError('');
     try {
-      const id = await saveMessage({ blob, to, from, message, template });
+      const id = await saveMessage({ blob, to, from, message, template, token });
       setLink(`${location.origin}${location.pathname}?id=${id}`);
     } catch (err) {
       console.error(err);
       setSaveError('Could not save the message. Try again.');
     } finally {
       setSaving(false);
+      setToken('');
     }
   }
 
@@ -74,9 +77,13 @@ export function CreatePage() {
             {blob && <AudioPlayer source={blob} />}
           </GreetingCard>
 
+          {blob && !link && !saving && <Turnstile onToken={setToken} />}
           {blob && !link && (
-            <button onClick={handleCreate} disabled={saving}>{saving ? 'Saving…' : 'Create QR code'}</button>
+            <button onClick={handleCreate} disabled={saving || !token}>
+              {saving ? 'Saving…' : 'Create QR code'}
+            </button>
           )}
+
           {saveError && <p role="alert">{saveError}</p>}
           {link && <QrCard link={link} />}
         </>

@@ -1,34 +1,20 @@
-import type { TemplateName } from "../shared/templates";
-import { supabase } from "./supabase";
+import { supabase } from './supabase';
+import type { TemplateName } from '../shared/templates';
 
-type NewMessage = {
-  blob: Blob;
-  to: string;
-  from: string;
-  message: string;
-  template?: TemplateName;
-};
+type NewMessage = { blob: Blob; to: string; from: string; message: string; template?: TemplateName; token: string };
 
-export async function saveMessage({ blob, to, from, message, template }: NewMessage): Promise<string> {
-  const path = `${crypto.randomUUID()}.${blob.type.includes('mp4') ? 'm4a' : 'webm'}`;
+export async function saveMessage({ blob, to, from, message, template, token }: NewMessage): Promise<string> {
+  const form = new FormData();
+  form.append('audio', blob, 'recording');
+  form.append('to', to);
+  form.append('from', from);
+  form.append('message', message);
+  form.append('template', template ?? '');
+  form.append('token', token);
 
-  const upload = await supabase.storage
-    .from('messages')
-    .upload(path, blob, { contentType: blob.type });
-  if (upload.error) throw upload.error;
-
-  const id = crypto.randomUUID();
-  const insert = await supabase.from('messages').insert({
-    id,
-    audio_path: path,
-    to_name: to.trim() || null,
-    from_name: from.trim() || null,
-    body: message.trim() || null,
-    template: template ?? null,
-  });
-  if (insert.error) throw insert.error;
-
-  return id;
+  const { data, error } = await supabase.functions.invoke('create-message', { body: form });
+  if (error) throw error;
+  return data.id;
 }
 
 export async function getMessage(id: string) {
@@ -38,9 +24,9 @@ export async function getMessage(id: string) {
   if (!row) throw new Error('Message not found');
 
   return {
-    to: row.to_name ?? '',
-    from: row.from_name ?? '',
-    message: row.body ?? '',
+    to: (row.to_name ?? '') as string,
+    from: (row.from_name ?? '') as string,
+    message: (row.body ?? '') as string,
     template: (row.template ?? undefined) as TemplateName | undefined,
     audioUrl: supabase.storage.from('messages').getPublicUrl(row.audio_path).data.publicUrl,
   };
