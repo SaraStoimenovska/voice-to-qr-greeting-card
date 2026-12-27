@@ -67,18 +67,25 @@ export function CreatePage() {
             </button>
           ))}
         </div>
+
         <h1>{t.title}</h1>
+
         <button className={isRecording ? 'record recording' : 'record'} onClick={isRecording ? stop : record} disabled={saving}>
           {isRecording ? t.stop : blob ? t.record_again : t.record}
         </button>
+
         {isRecording && <RecordingTimer />}
+
         {error && <p role="alert">{t[error]}</p>}
 
-        {!isRecording && !link && (
+        {!link && (
           <>
             <input value={to} onChange={e => setTo(e.target.value)} maxLength={TEXT_LIMITS.name} placeholder={t.to_placeholder} />
+
             <input value={from} onChange={e => setFrom(e.target.value)} maxLength={TEXT_LIMITS.name} placeholder={t.from_placeholder} />
+
             <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={TEXT_LIMITS.message} placeholder={t.message_placeholder} />
+
             <select aria-label={t.template} value={template ?? ''} onChange={e => setTemplate((e.target.value || undefined) as TemplateName | undefined)}>
               <option value="">{t.no_template}</option>
               {(Object.keys(TEMPLATES) as TemplateName[]).map(name => <option key={name} value={name}>{t.templates[name].label}</option>)}
@@ -89,14 +96,16 @@ export function CreatePage() {
             </GreetingCard>
 
             {blob && !saving && <Turnstile onToken={setToken} />}
+
             {blob && <button onClick={handleCreate} disabled={saving || !token}>{saving ? t.saving : t.create_qr}</button>}
+
             {saveError && <p role="alert">{t[saveError]}</p>}
           </>
         )}
 
-        {link && !isRecording && <QrCard link={link} />}
-        {!isRecording && <button className="secondary" onClick={handleReset} disabled={saving}>{t.reset}</button>}
-      </div>
+        {link && <QrCard link={link} />}
+
+        <button className="secondary" onClick={handleReset} disabled={saving || isRecording}>{t.reset}</button>      </div>
     </main>
   );
 }
