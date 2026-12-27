@@ -38,6 +38,6 @@ describe('useRecorder', () => {
     fakeMicrophone(vi.fn().mockRejectedValue(new Error('denied')));
     const { result } = renderHook(() => useRecorder());
     await act(() => result.current.start());
-    expect(result.current.error).toContain('Allow microphone');
+    expect(result.current.error).toBe('allow_microphone');
   });
 });

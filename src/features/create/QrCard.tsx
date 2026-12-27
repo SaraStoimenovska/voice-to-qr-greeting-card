@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { QR_CARD } from '../../config';
+import { useText } from '../../i18n/context';
 
 export function QrCard({ link }: { link: string }) {
+  const { t } = useText();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<'link_copied' | 'sharing_not_supported' | ''>('');
 
   useEffect(() => {
     const card = canvasRef.current!;
@@ -19,9 +21,10 @@ export function QrCard({ link }: { link: string }) {
       ctx.fillStyle = '#1c2540';
       ctx.font = '600 32px system-ui';
       ctx.textAlign = 'center';
-      ctx.fillText('Scan to hear my message', QR_CARD.width / 2, QR_CARD.captionY);
+      // the last argument squeezes long captions to fit the card
+      ctx.fillText(t.scan_caption, QR_CARD.width / 2, QR_CARD.captionY, QR_CARD.qrSize);
     }).catch(console.error);
-  }, [link]);
+  }, [link, t]);
 
   const getFile = () => new Promise<File>(resolve =>
     canvasRef.current!.toBlob(blob => resolve(new File([blob!], 'voice-message.png', { type: 'image/png' }))));
@@ -37,23 +40,22 @@ export function QrCard({ link }: { link: string }) {
 
   async function share() {
     const files = [await getFile()];
-    if (!navigator.canShare?.({ files })) return setStatus('Sharing isn’t supported here. Download the image instead.');
+    if (!navigator.canShare?.({ files })) return setStatus('sharing_not_supported');
     await navigator.share({ files, text: link }).catch(() => {});
   }
 
   async function copy() {
     await navigator.clipboard.writeText(link);
-    setStatus('Link copied');
+    setStatus('link_copied');
   }
 
   return (
     <section className="qr">
       <canvas ref={canvasRef} />
-      <button onClick={share}>Share image</button>
-      <button onClick={download}>Download image</button>
-      <button onClick={copy}>Copy link</button>
-      
-      {status && <p role="status">{status}</p>}
+      <button onClick={share}>{t.share}</button>
+      <button onClick={download}>{t.download}</button>
+      <button onClick={copy}>{t.copy_link}</button>
+      {status && <p role="status">{t[status]}</p>}
     </section>
   );
 }

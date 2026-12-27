@@ -1,25 +1,27 @@
+import type { TextKey } from '../i18n/en';
+import type { Language } from '../i18n/context';
 import { supabase } from './supabase';
 import type { TemplateName } from '../shared/templates';
 
-type NewMessage = { blob: Blob; to: string; from: string; message: string; template?: TemplateName; token: string };
+type NewMessage = { blob: Blob; to: string; from: string; message: string; template?: TemplateName; token: string; language: Language };
 
-const MESSAGES: Record<string, string> = {
-  'Verification failed': 'Verification failed. Complete the check and try again.',
-  'Invalid recording': 'This recording can’t be used. Please record it again.',
-  'Upload failed': 'The audio didn’t upload. Please try again.',
-  'Save failed': 'The message couldn’t be saved. Please try again.',
+const ERRORS: Record<string, TextKey> = {
+  'Verification failed': 'verification_failed',
+  'Invalid recording': 'invalid_recording',
+  'Upload failed': 'upload_failed',
+  'Save failed': 'save_failed',
 };
 
-// FunctionsHttpError keeps the function's response in `context`
-async function describe(error: { context?: unknown }) {
+// Returns a dictionary key, so the error follows the selected language
+async function describe(error: { context?: unknown }): Promise<TextKey> {
   if (error.context instanceof Response) {
     const body = await error.context.json().catch(() => null);
-    return MESSAGES[body?.error] ?? 'Something went wrong on the server. Please try again.';
+    return ERRORS[body?.error] ?? 'something_went_wrong';
   }
-  return 'Couldn’t reach the server. Check your connection and try again.';
+  return 'couldnt_reach_server';
 }
 
-export async function saveMessage({ blob, to, from, message, template, token }: NewMessage): Promise<string> {
+export async function saveMessage({ blob, to, from, message, template, token, language }: NewMessage): Promise<string> {
   const form = new FormData();
   form.append('audio', blob, 'recording');
   form.append('to', to);
@@ -27,6 +29,7 @@ export async function saveMessage({ blob, to, from, message, template, token }: 
   form.append('message', message);
   form.append('template', template ?? '');
   form.append('token', token);
+  form.append('language', language);
 
   const { data, error } = await supabase.functions.invoke('create-message', { body: form });
   if (error) throw new Error(await describe(error));
@@ -44,6 +47,7 @@ export async function getMessage(id: string) {
     from: (row.from_name ?? '') as string,
     message: (row.body ?? '') as string,
     template: (row.template ?? undefined) as TemplateName | undefined,
+    language: (row.language ?? 'en') as Language,
     audioUrl: supabase.storage.from('messages').getPublicUrl(row.audio_path).data.publicUrl,
   };
 }

@@ -1,46 +1,33 @@
 import { useState, type CSSProperties } from 'react';
+import { GreetingCard } from '../../shared/GreetingCard';
+import { AudioPlayer } from '../../shared/AudioPlayer';
 import { DEFAULT_THEME, TEMPLATES, type TemplateName } from '../../shared/templates';
 import { saveMessage } from '../../lib/message';
+import { TEXT_LIMITS } from '../../config';
+import { useText, type Language } from '../../i18n/context';
+import type { TextKey } from '../../i18n/en';
 import { useRecorder } from './useRecorder';
-import { AudioPlayer } from '../../shared/AudioPlayer';
-import { QrCard } from './QrCard';
-import { GreetingCard } from '../../shared/GreetingCard';
 import { RecordingTimer } from './RecordingTimer';
 import { Turnstile } from './Turnstile';
-import { TEXT_LIMITS } from '../../config';
+import { QrCard } from './QrCard';
 
 export function CreatePage() {
+  const { t, language, setLanguage } = useText();
   const [to, setTo] = useState('');
   const [from, setFrom] = useState('');
   const [message, setMessage] = useState('');
   const [template, setTemplate] = useState<TemplateName | undefined>(undefined);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState('');
+  const [saveError, setSaveError] = useState<TextKey | ''>('');
   const [link, setLink] = useState('');
+  const [token, setToken] = useState('');
   const { isRecording, blob, error, start, stop, reset } = useRecorder();
   const theme = template ? TEMPLATES[template] : DEFAULT_THEME;
-  const [token, setToken] = useState('');
 
   function record() {
     setLink('');
     setSaveError('');
     start();
-  }
-
-  async function handleCreate() {
-    if (!blob) return;
-    setSaving(true);
-    setSaveError('');
-    try {
-      const id = await saveMessage({ blob, to, from, message, template, token });
-      setLink(`${location.origin}${location.pathname}?id=${id}`);
-    } catch (err) {
-      console.error(err);
-      setSaveError(err instanceof Error ? err.message : 'Could not save the message.');
-    } finally {
-      setSaving(false);
-      setToken('');
-    }
   }
 
   function handleReset() {
@@ -53,45 +40,62 @@ export function CreatePage() {
     setSaveError('');
   }
 
+  async function handleCreate() {
+    if (!blob) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      const id = await saveMessage({ blob, to, from, message, template, token, language });
+      setLink(`${location.origin}${location.pathname}?id=${id}`);
+    } catch (err) {
+      console.error(err);
+      setSaveError(err instanceof Error ? (err.message as TextKey) : 'something_went_wrong');
+    } finally {
+      setSaving(false);
+      setToken('');
+    }
+  }
+
   return (
     <main className="page" style={{ background: theme.page, color: theme.onPage, '--accent': theme.accent } as CSSProperties}>
       <div className="container">
-        <h1>Record a message</h1>
-        <button className={isRecording ? 'record recording' : 'record'} onClick={isRecording ? stop : record} disabled={saving}>
-          {isRecording ? 'Stop' : blob ? 'Record again' : 'Record'}
-        </button>
-
-        {isRecording && <RecordingTimer />}
-
-        {error && <p role="alert">{error}</p>}
-
-        <>
-          <input value={to} onChange={e => setTo(e.target.value)} maxLength={TEXT_LIMITS.name} placeholder="To (optional)" />
-          <input value={from} onChange={e => setFrom(e.target.value)} maxLength={TEXT_LIMITS.name} placeholder="From (optional)" />
-          <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={TEXT_LIMITS.message} placeholder="Message (optional)" />
-          <select aria-label="Card template" value={template ?? ''} onChange={e => setTemplate((e.target.value || undefined) as TemplateName | undefined)}>
-            <option value="">No template</option>
-            {Object.entries(TEMPLATES).map(([key, t]) => <option key={key} value={key}>{t.label}</option>)}
-          </select>
-
-          <GreetingCard to={to} from={from} message={message} template={template}>
-            {blob && <AudioPlayer source={blob} />}
-          </GreetingCard>
-
-          {blob && !link && !saving && <Turnstile onToken={setToken} />}
-          {blob && !link && (
-            <button onClick={handleCreate} disabled={saving || !token}>
-              {saving ? 'Saving…' : 'Create QR code'}
+        <div className="languages">
+          {(['mk', 'en'] as Language[]).map(code => (
+            // the language is saved with the message, so it locks once the QR exists
+            <button key={code} type="button" aria-pressed={language === code} disabled={saving || !!link} onClick={() => setLanguage(code)}>
+              {code.toUpperCase()}
             </button>
-          )}
+          ))}
+        </div>
+        <h1>{t.title}</h1>
+        <button className={isRecording ? 'record recording' : 'record'} onClick={isRecording ? stop : record} disabled={saving}>
+          {isRecording ? t.stop : blob ? t.record_again : t.record}
+        </button>
+        {isRecording && <RecordingTimer />}
+        {error && <p role="alert">{t[error]}</p>}
 
-          {saveError && <p role="alert">{saveError}</p>}
-          {link && <QrCard link={link} />}
-        </>
+        {!isRecording && !link && (
+          <>
+            <input value={to} onChange={e => setTo(e.target.value)} maxLength={TEXT_LIMITS.name} placeholder={t.to_placeholder} />
+            <input value={from} onChange={e => setFrom(e.target.value)} maxLength={TEXT_LIMITS.name} placeholder={t.from_placeholder} />
+            <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={TEXT_LIMITS.message} placeholder={t.message_placeholder} />
+            <select aria-label={t.template} value={template ?? ''} onChange={e => setTemplate((e.target.value || undefined) as TemplateName | undefined)}>
+              <option value="">{t.no_template}</option>
+              {(Object.keys(TEMPLATES) as TemplateName[]).map(name => <option key={name} value={name}>{t.templates[name].label}</option>)}
+            </select>
 
-        {!isRecording && (
-          <button className="secondary" onClick={handleReset} disabled={saving}>Reset</button>
+            <GreetingCard to={to} from={from} message={message} template={template}>
+              {blob && <AudioPlayer source={blob} />}
+            </GreetingCard>
+
+            {blob && !saving && <Turnstile onToken={setToken} />}
+            {blob && <button onClick={handleCreate} disabled={saving || !token}>{saving ? t.saving : t.create_qr}</button>}
+            {saveError && <p role="alert">{t[saveError]}</p>}
+          </>
         )}
+
+        {link && !isRecording && <QrCard link={link} />}
+        {!isRecording && <button className="secondary" onClick={handleReset} disabled={saving}>{t.reset}</button>}
       </div>
     </main>
   );

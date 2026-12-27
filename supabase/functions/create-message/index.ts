@@ -41,6 +41,7 @@ Deno.serve(async req => {
   const insert = await admin.from('messages').insert({
     id, audio_path: path, to_name: text('to'), from_name: text('from'),
     body: text('message'), template: text('template'),
+    language: text('language') === 'mk' ? 'mk' : 'en',
   });
   if (insert.error) {
     console.error(insert.error);

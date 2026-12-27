@@ -6,7 +6,7 @@ export function useRecorder(maxSeconds = RECORDING.maxSeconds) {
   const startingRef = useRef(false);
   const [isRecording, setIsRecording] = useState(false);
   const [blob, setBlob] = useState<Blob | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<'allow_microphone' | ''>('');
 
   async function start() {
     // a ref changes immediately, so a second click sees it before any re-render
@@ -34,7 +34,7 @@ export function useRecorder(maxSeconds = RECORDING.maxSeconds) {
       setIsRecording(true);
       timer = window.setTimeout(() => recorder.stop(), maxSeconds * 1000);
     } catch {
-      setError('Allow microphone access, then try again.');
+      setError('allow_microphone');
     } finally {
       startingRef.current = false;
     }

@@ -4,7 +4,7 @@ import { saveMessage } from './message';
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock('./supabase', () => ({ supabase: { functions: { invoke } } }));
 
-const input = { blob: new Blob(['a'], { type: 'audio/mp4' }), to: 'Alex', from: '', message: '', token: 't' };
+const input = { blob: new Blob(['a'], { type: 'audio/mp4' }), to: 'Alex', from: '', message: '', token: 't', language: 'en' as const };
 
 describe('saveMessage', () => {
   beforeEach(() => invoke.mockReset());
@@ -18,11 +18,11 @@ describe('saveMessage', () => {
   it('explains a failed verification', async () => {
     const context = Response.json({ error: 'Verification failed' }, { status: 403 });
     invoke.mockResolvedValue({ data: null, error: { context } });
-    await expect(saveMessage(input)).rejects.toThrow('Complete the check');
+    await expect(saveMessage(input)).rejects.toThrow('verification_failed');
   });
 
   it('explains a network failure', async () => {
     invoke.mockResolvedValue({ data: null, error: {} });
-    await expect(saveMessage(input)).rejects.toThrow('Check your connection');
+    await expect(saveMessage(input)).rejects.toThrow('couldnt_reach_server');
   });
 });
