@@ -23,6 +23,7 @@ export function CreatePage() {
   const [token, setToken] = useState('');
   const { isRecording, blob, error, start, stop, reset } = useRecorder();
   const theme = template ? TEMPLATES[template] : DEFAULT_THEME;
+  const hasContent = Boolean(to.trim() || from.trim() || message.trim() || template || blob);
 
   function record() {
     setLink('');
@@ -91,9 +92,15 @@ export function CreatePage() {
               {(Object.keys(TEMPLATES) as TemplateName[]).map(name => <option key={name} value={name}>{t.templates[name].label}</option>)}
             </select>
 
-            <GreetingCard to={to} from={from} message={message} template={template}>
-              {blob && <AudioPlayer source={blob} />}
-            </GreetingCard>
+            {hasContent && (
+              <>
+                <h2 className="preview-label">{t.preview}</h2>
+
+                <GreetingCard to={to} from={from} message={message} template={template}>
+                  {blob && <AudioPlayer source={blob} />}
+                </GreetingCard>
+              </>
+            )}
 
             {blob && !saving && <Turnstile onToken={setToken} />}
 

@@ -31,6 +31,7 @@ export const en = {
   couldnt_reach_server: 'Couldn’t reach the server. Check your connection and try again.',
   dear: (name: string) => `Dear ${name},`,
   from: (name: string) => `from ${name}`,
+  preview: 'Preview',
   templates: {
     birthday: { label: 'Birthday', headline: 'Happy birthday!' },
     love: { label: 'Love', headline: 'With all my love' },

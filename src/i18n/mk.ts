@@ -33,6 +33,7 @@ export const mk: Dictionary = {
   couldnt_reach_server: 'Серверот е недостапен. Проверете ја врската и обидете се повторно.',
   dear: name => `За ${name},`,
   from: name => `Од ${name}`,
+  preview: 'Преглед',
   templates: {
     birthday: { label: 'Роденден', headline: 'Среќен роденден!' },
     love: { label: 'Љубов', headline: 'Со сета моја љубов' },
