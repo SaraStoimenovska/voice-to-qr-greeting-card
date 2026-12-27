@@ -12,6 +12,7 @@ Turn a short voice recording into a QR code. Whoever scans it sees your greeting
 - Waveform player based on the recording's loudness
 - Share or download the QR code, or copy the link
 - Cloudflare Turnstile check before anything is saved
+- Macedonian and English; recipients see the sender’s language
 
 ## Tech stack
 
@@ -22,6 +23,7 @@ React, TypeScript, Vite, Supabase (Storage, Postgres, Edge Functions), Cloudflar
 ```bash
 npm install
 npm run dev
+npm test
 ```
 
 Create `.env.local` in the project root:
@@ -47,6 +49,7 @@ create table public.messages (
   from_name text check (char_length(from_name) <= 40),
   body text check (char_length(body) <= 200),
   template text check (template in ('birthday','love','elegant','festive','thanks','congrats')),
+  language text not null default 'en' check (language in ('en','mk')),
   created_at timestamptz not null default now()
 );
 
@@ -54,10 +57,10 @@ alter table public.messages enable row level security;
 grant insert on public.messages to service_role;
 
 create function public.get_message(message_id uuid)
-returns table (audio_path text, to_name text, from_name text, body text, template text)
+returns table (audio_path text, to_name text, from_name text, body text, template text, language text)
 language sql security definer set search_path = ''
 as $$
-  select m.audio_path, m.to_name, m.from_name, m.body, m.template
+  select m.audio_path, m.to_name, m.from_name, m.body, m.template, m.language
   from public.messages m where m.id = message_id;
 $$;
 
@@ -75,7 +78,7 @@ npx supabase functions deploy create-message --project-ref your-project-ref --no
 
 ## Deployment
 
-Pushing to `main` deploys to GitHub Pages through `.github/workflows/deploy.yml`. Add the three `VITE_` values as repository variables under **Settings → Secrets and variables → Actions**, and set **Settings → Pages → Source** to **GitHub Actions**.
+Pushing to `main` runs the tests and, if they pass, deploys to GitHub Pages through `.github/workflows/deploy.yml`. Add the three `VITE_` values as repository variables under **Settings → Secrets and variables → Actions**, and set **Settings → Pages → Source** to **GitHub Actions**.
 
 ## Privacy
 
