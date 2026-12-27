@@ -40,5 +40,5 @@ export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
     };
   }, [onToken]);
 
-  return <div ref={boxRef} style={{ justifySelf: 'stretch', display: 'grid', justifyItems: 'center', minHeight: 65 }} />;
+  return <div ref={boxRef} style={{ justifySelf: 'stretch', minHeight: 65 }} />;
 }
