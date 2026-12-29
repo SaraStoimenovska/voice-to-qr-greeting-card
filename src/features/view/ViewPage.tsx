@@ -2,8 +2,9 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { getMessage } from '../../lib/message';
 import { GreetingCard } from '../../shared/GreetingCard';
 import { AudioPlayer } from '../../shared/AudioPlayer';
-import { DEFAULT_THEME, TEMPLATES } from '../../shared/templates';
+import { DEFAULT_THEME, TEMPLATES, type Theme } from '../../shared/templates';
 import { useText } from '../../i18n/context';
+import { AudioDownload } from './AudioDownload';
 import { LanguageProvider } from '../../i18n/LanguageProvider';
 
 type Message = Awaited<ReturnType<typeof getMessage>>;
@@ -11,6 +12,21 @@ type Message = Awaited<ReturnType<typeof getMessage>>;
 function MakeYourOwn() {
   const { t } = useText();
   return <a className="make" href={location.pathname}>{t.make_your_own}</a>;
+}
+
+// inside the sender's LanguageProvider, so the video uses their language
+function Downloads({ data }: { data: Message }) {
+  const { t } = useText();
+  const theme: Theme = data.template ? TEMPLATES[data.template] : DEFAULT_THEME;
+  return (
+    <AudioDownload url={data.audioUrl} theme={theme} text={{
+      emoji: theme.emoji,
+      headline: data.template && t.templates[data.template].headline,
+      to: data.to && t.dear(data.to),
+      message: data.message,
+      from: data.from && t.from(data.from),
+    }} />
+  );
 }
 
 export function ViewPage({ id }: { id: string }) {
@@ -46,6 +62,7 @@ export function ViewPage({ id }: { id: string }) {
               <GreetingCard to={data.to} from={data.from} message={data.message} template={data.template}>
                 <AudioPlayer source={data.audioUrl} />
               </GreetingCard>
+              <Downloads data={data} />
               <MakeYourOwn />
             </div>
           </LanguageProvider>

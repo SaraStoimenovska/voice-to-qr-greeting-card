@@ -178,3 +178,10 @@ a {
   font-weight: 600;
   text-align: center;
 }
+
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
